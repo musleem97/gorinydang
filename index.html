@@ -682,7 +682,8 @@
 
                 const systemInstruction = "Listen carefully to this audio and transcribe it accurately into Central Kurdish (Sorani) using standard Kurdish Arabic script. Return ONLY the transcribed Kurdish text, with proper Kurdish punctuation and spelling (e.g., ڕ، ڵ، ۆ، ێ، ڤ). Do not add any commentary, translations, or introductions.";
 
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
+                // Use gemini-3-flash-preview as required for Gemini API calls
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${activeApiKey}`;
 
                 const payload = {
                     systemInstruction: {
@@ -709,7 +710,9 @@
                 });
 
                 if (!response.ok) {
-                    throw new Error(`API error: ${response.status}`);
+                    const errBody = await response.json().catch(() => ({}));
+                    const errMsg = errBody?.error?.message || `API error: ${response.status}`;
+                    throw new Error(errMsg);
                 }
 
                 const result = await response.json();
@@ -733,7 +736,12 @@
                 console.error('Transcription error:', err);
                 statusBadge.textContent = 'هەڵە ڕوویدا';
                 statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-red-500/20 text-red-400';
-                showToast('هەڵە لە نووسینەوەدا ڕوویدا، دڵنیابە لە کلیلەکەت');
+                const msg = String(err?.message || '');
+                if (msg.includes('400') || msg.includes('API_KEY_INVALID') || msg.includes('key')) {
+                    showToast('کلیلی API هەڵەیە یان کارا نییە');
+                } else {
+                    showToast('هەڵە لە نووسینەوەدا ڕوویدا');
+                }
             } finally {
                 loadingOverlay.classList.add('hidden');
             }
