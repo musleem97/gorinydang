@@ -28,9 +28,9 @@
 
     <div id="app" class="w-full max-w-md min-h-screen bg-slate-900 flex flex-col relative shadow-2xl border-x border-slate-800/70 overflow-hidden">
 
-        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 bg-slate-800/95 backdrop-blur-md text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-2xl shadow-xl text-sm font-medium transition-all">
-            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
-            <span id="toast-msg">کۆپی کرا</span>
+        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 bg-slate-800/95 backdrop-blur-md text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-2xl shadow-xl text-sm font-medium transition-all max-w-[92vw]">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+            <span id="toast-msg" class="break-words">کۆپی کرا</span>
         </div>
 
         <!-- LOCK SCREEN -->
@@ -191,9 +191,9 @@
                         <i data-lucide="key" class="w-4 h-4"></i>
                         <span>کلیلی ژیریی دەستکرد (Gemini API Key)</span>
                     </h4>
-                    <p class="text-[11px] text-slate-300 mb-3 leading-relaxed">تەنها لەسەر مۆبایلەکەی خۆت پاشەکەوت دەبێت. هەردوو جۆری کلیل (<span class="font-mono text-emerald-400" dir="ltr">AIza...</span> و <span class="font-mono text-emerald-400" dir="ltr">AQ...</span>) پشتیوانی دەکرێن.</p>
+                    <p class="text-[11px] text-slate-300 mb-3 leading-relaxed">تەنها لەسەر مۆبایلەکەی خۆت پاشەکەوت دەبێت. کلیلەکە دەبێت لە جۆری <span class="font-mono text-emerald-400" dir="ltr">AIza...</span> بێت.</p>
                     <form id="api-key-form" class="flex gap-2">
-                        <input type="password" id="api-key-input" placeholder="AIzaSy... یان AQ.Ab8..." autocomplete="off" dir="ltr" class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition font-mono" />
+                        <input type="password" id="api-key-input" placeholder="AIzaSy..." autocomplete="off" dir="ltr" class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition font-mono" />
                         <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">پاشەکەوت</button>
                     </form>
                 </div>
@@ -269,7 +269,7 @@
         function showToast(message) {
             toastMsg.textContent = message;
             toast.classList.remove('hidden'); toast.classList.add('flex');
-            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 2500);
+            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3500);
         }
 
         function copyToClipboard(text) {
@@ -345,6 +345,12 @@
                 return;
             }
 
+            if (activeApiKey.startsWith('AQ.')) {
+                showToast('ئەم کلیلە (AQ...) بۆ بانگکردنی ڕاستەوخۆی Gemini کار ناکات؛ کلیلێکی AIza... لە Google AI Studio وەربگرە');
+                settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
+                return;
+            }
+
             loadingOverlay.classList.remove('hidden');
             statusBadge.textContent = 'خەریکی نووسینەوەیە...';
             statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
@@ -352,14 +358,8 @@
             try {
                 const base64Audio = await blobToBase64(audioBlob);
                 const mimeType = (audioBlob.type || 'audio/webm').split(';')[0];
-                const isBearerOrAq = activeApiKey.startsWith('AQ.') || activeApiKey.startsWith('eyJ');
 
-                const url = isBearerOrAq
-                    ? 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent'
-                    : `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${encodeURIComponent(activeApiKey)}`;
-
-                const headers = { 'Content-Type': 'application/json' };
-                if (isBearerOrAq) headers['Authorization'] = `Bearer ${activeApiKey}`;
+                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeApiKey)}`;
 
                 const payload = {
                     systemInstruction: { parts: [{ text: "Listen carefully to this audio and transcribe it accurately into Central Kurdish (Sorani). Return ONLY the transcribed Kurdish text." }] },
@@ -372,7 +372,12 @@
                     }]
                 };
 
-                const response = await fetch(url, { method: 'POST', headers, body: JSON.stringify(payload) });
+                const response = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
                 if (!response.ok) {
                     const errBody = await response.json().catch(() => ({}));
                     throw new Error(errBody?.error?.message || `HTTP ${response.status}`);
