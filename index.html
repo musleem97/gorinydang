@@ -191,7 +191,7 @@
                         <i data-lucide="key" class="w-4 h-4"></i>
                         <span>کلیلی ژیریی دەستکرد (Gemini API Key)</span>
                     </h4>
-                    <p class="text-[11px] text-slate-300 mb-3 leading-relaxed">تەنها لەسەر مۆبایلەکەی خۆت پاشەکەوت دەبێت. کلیلەکە دەبێت لە جۆری <span class="font-mono text-emerald-400" dir="ltr">AIza...</span> بێت.</p>
+                    <p class="text-[11px] text-slate-300 mb-3 leading-relaxed">تەنها لەسەر مۆبایلەکەی خۆت پاشەکەوت دەبێت. هەردوو جۆری کلیل (<span class="font-mono text-emerald-400" dir="ltr">AQ...</span> و <span class="font-mono text-emerald-400" dir="ltr">AIza...</span>) تاقی دەکرێنەوە.</p>
                     <form id="api-key-form" class="flex gap-2">
                         <input type="password" id="api-key-input" placeholder="AIzaSy..." autocomplete="off" dir="ltr" class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition font-mono" />
                         <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">پاشەکەوت</button>
@@ -345,12 +345,6 @@
                 return;
             }
 
-            if (activeApiKey.startsWith('AQ.')) {
-                showToast('ئەم کلیلە (AQ...) بۆ بانگکردنی ڕاستەوخۆی Gemini کار ناکات؛ کلیلێکی AIza... لە Google AI Studio وەربگرە');
-                settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
-                return;
-            }
-
             loadingOverlay.classList.remove('hidden');
             statusBadge.textContent = 'خەریکی نووسینەوەیە...';
             statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
@@ -358,8 +352,6 @@
             try {
                 const base64Audio = await blobToBase64(audioBlob);
                 const mimeType = (audioBlob.type || 'audio/webm').split(';')[0];
-
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeApiKey)}`;
 
                 const payload = {
                     systemInstruction: { parts: [{ text: "Listen carefully to this audio and transcribe it accurately into Central Kurdish (Sorani). Return ONLY the transcribed Kurdish text." }] },
@@ -372,15 +364,37 @@
                     }]
                 };
 
-                const response = await fetch(url, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                });
+                const baseUrl = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+                const attempts = activeApiKey.startsWith('AQ.')
+                    ? [
+                        { url: baseUrl, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': activeApiKey } },
+                        { url: `${baseUrl}?key=${encodeURIComponent(activeApiKey)}`, headers: { 'Content-Type': 'application/json' } },
+                        { url: baseUrl, headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${activeApiKey}` } }
+                    ]
+                    : [
+                        { url: `${baseUrl}?key=${encodeURIComponent(activeApiKey)}`, headers: { 'Content-Type': 'application/json' } },
+                        { url: baseUrl, headers: { 'Content-Type': 'application/json', 'x-goog-api-key': activeApiKey } }
+                    ];
 
-                if (!response.ok) {
-                    const errBody = await response.json().catch(() => ({}));
-                    throw new Error(errBody?.error?.message || `HTTP ${response.status}`);
+                let response = null;
+                let lastErrMsg = '';
+
+                for (const attempt of attempts) {
+                    const res = await fetch(attempt.url, {
+                        method: 'POST',
+                        headers: attempt.headers,
+                        body: JSON.stringify(payload)
+                    });
+                    if (res.ok) {
+                        response = res;
+                        break;
+                    }
+                    const errBody = await res.json().catch(() => ({}));
+                    lastErrMsg = errBody?.error?.message || `HTTP ${res.status}`;
+                }
+
+                if (!response) {
+                    throw new Error(lastErrMsg || 'هەڵە لە پەیوەندی بە Gemini API');
                 }
 
                 const result = await response.json();
