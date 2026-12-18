@@ -280,6 +280,28 @@
                     </button>
                 </div>
 
+                <!-- API Key Configuration (For GitHub Pages / External Hosting) -->
+                <div class="mb-5 bg-slate-800/60 border border-emerald-500/30 rounded-2xl p-3.5">
+                    <h4 class="text-sm font-bold text-emerald-400 mb-1 flex items-center gap-1.5">
+                        <i data-lucide="key" class="w-4 h-4"></i>
+                        <span>کلیلی ژیریی دەستکرد (Gemini API Key)</span>
+                    </h4>
+                    <p class="text-[11px] text-slate-300 mb-3 leading-relaxed">تەنها لەسەر مۆبایلەکەی خۆت پاشەکەوت دەبێت. دەتوانیت بەخۆڕایی لە ماڵپەڕی <span class="text-emerald-400 font-mono" dir="ltr">aistudio.google.com</span> وەریبگریت.</p>
+                    <form id="api-key-form" class="flex gap-2">
+                        <input
+                            type="password"
+                            id="api-key-input"
+                            placeholder="AIzaSy..."
+                            autocomplete="off"
+                            dir="ltr"
+                            class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition font-mono"
+                        />
+                        <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">
+                            پاشەکەوت
+                        </button>
+                    </form>
+                </div>
+
                 <!-- Security Notice -->
                 <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3.5 mb-5 text-xs text-emerald-200/90 leading-relaxed flex gap-2.5">
                     <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
@@ -324,7 +346,7 @@
         lucide.createIcons();
 
         // ==================== STATE ====================
-        const apiKey = ""; // Canvas provides the Gemini API key automatically at runtime
+        const DEFAULT_API_KEY = ""; // Leave empty for security on GitHub
         let appId = typeof __app_id !== 'undefined' ? __app_id : 'kurdish-voice-to-text-app';
         let db = null;
         let auth = null;
@@ -372,12 +394,22 @@
         const settingsModal = document.getElementById('settings-modal');
         const openSettingsBtn = document.getElementById('open-settings-btn');
         const closeSettingsBtn = document.getElementById('close-settings-btn');
+        const apiKeyForm = document.getElementById('api-key-form');
+        const apiKeyInput = document.getElementById('api-key-input');
         const addCodeForm = document.getElementById('add-code-form');
         const newCodeInput = document.getElementById('new-code-input');
         const codesList = document.getElementById('codes-list');
 
         const toast = document.getElementById('toast');
         const toastMsg = document.getElementById('toast-msg');
+
+        // Load saved API key into input
+        function getApiKey() {
+            return (localStorage.getItem('dangnws_gemini_api_key') || DEFAULT_API_KEY).trim();
+        }
+        if (apiKeyInput) {
+            apiKeyInput.value = localStorage.getItem('dangnws_gemini_api_key') || '';
+        }
 
         // ==================== HELPER FUNCTIONS ====================
         function showToast(message) {
@@ -592,7 +624,6 @@
                 }, 1000);
 
             } catch (err) {
-                // Gracefully handle permission denied or sandboxed iframe restrictions
                 const isPermissionError = err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError' || String(err?.message || '').toLowerCase().includes('permission');
                 micPermissionAlert.classList.remove('hidden');
                 statusBadge.textContent = isPermissionError ? 'مایکرۆفۆن داخراوە' : 'هەڵەی مایکرۆفۆن';
@@ -612,7 +643,7 @@
             recordBtn.classList.remove('from-red-500', 'to-rose-600', 'hover:from-red-400', 'hover:to-rose-500', 'shadow-red-500/40');
             recordIcon.setAttribute('data-lucide', 'mic');
             lucide.createIcons();
-            recordHint.textContent = 'دەستپێکردنی تۆمارکردن';
+            recordHint.textContent = 'تۆمارکردنی دەنگ';
             pulseRing.classList.add('hidden');
             recordingIndicator.classList.add('hidden');
             recordingIndicator.classList.remove('flex');
@@ -631,6 +662,16 @@
         }
 
         async function transcribeAudioWithGemini(audioBlob) {
+            const activeApiKey = getApiKey();
+            if (!activeApiKey) {
+                statusBadge.textContent = 'کلیلی API دانەنراوە';
+                statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
+                showToast('تکایە لە ڕێکخستنەکان کلیلی Gemini API دابنێ');
+                settingsModal.classList.remove('hidden');
+                settingsModal.classList.add('flex');
+                return;
+            }
+
             loadingOverlay.classList.remove('hidden');
             statusBadge.textContent = 'خەریکی نووسینەوەیە...';
             statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
@@ -641,7 +682,7 @@
 
                 const systemInstruction = "Listen carefully to this audio and transcribe it accurately into Central Kurdish (Sorani) using standard Kurdish Arabic script. Return ONLY the transcribed Kurdish text, with proper Kurdish punctuation and spelling (e.g., ڕ، ڵ، ۆ، ێ، ڤ). Do not add any commentary, translations, or introductions.";
 
-                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${activeApiKey}`;
 
                 const payload = {
                     systemInstruction: {
@@ -692,7 +733,7 @@
                 console.error('Transcription error:', err);
                 statusBadge.textContent = 'هەڵە ڕوویدا';
                 statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-red-500/20 text-red-400';
-                showToast('هەڵە لە نووسینەوەدا ڕوویدا');
+                showToast('هەڵە لە نووسینەوەدا ڕوویدا، دڵنیابە لە کلیلەکەت');
             } finally {
                 loadingOverlay.classList.add('hidden');
             }
@@ -817,6 +858,20 @@
                 settingsModal.classList.add('hidden');
                 settingsModal.classList.remove('flex');
             }
+        });
+
+        apiKeyForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const key = apiKeyInput.value.trim();
+            if (!key) {
+                localStorage.removeItem('dangnws_gemini_api_key');
+                showToast('کلیلی API سڕایەوە');
+                return;
+            }
+            localStorage.setItem('dangnws_gemini_api_key', key);
+            showToast('کلیلی API بە سەرکەوتوویی پاشەکەوت کرا');
+            statusBadge.textContent = 'ئامادەیە';
+            statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400';
         });
 
         addCodeForm.addEventListener('submit', async (e) => {
