@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ckb" dir="rtl">
 <head>
@@ -338,18 +337,6 @@
         }
 
         async function transcribeAudioWithGemini(audioBlob) {
-            const activeApiKey = getApiKey();
-            if (!activeApiKey) {
-                showToast('تکایە لە ڕێکخستنەکان کلیلی API دابنێ');
-                settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex');
-                return;
-            }
-
-            if (activeApiKey.startsWith('AQ.')) {
-                showToast('کلیلی AQ. لە وێبگەڕدا کار ناکات؛ پێویستە کلیلی AIza... بێت');
-                return;
-            }
-
             loadingOverlay.classList.remove('hidden');
             statusBadge.textContent = 'خەریکی نووسینەوەیە...';
             statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
@@ -369,7 +356,7 @@
                     }]
                 };
 
-                const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(activeApiKey)}`;
+                const url = 'https://sparkling-grass-9919.zadybooks.workers.dev';
                 const res = await fetch(url, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
@@ -411,67 +398,4 @@
             savedNotes.unshift({ id: String(Date.now()), text, createdAt: Date.now() });
             localStorage.setItem('dangnws_notes', JSON.stringify(savedNotes));
             renderNotes();
-            showToast('تۆمارەکە پاشەکەوت کرا');
-        });
-
-        function renderNotes() {
-            notesCount.textContent = `${savedNotes.length} تۆمار`;
-            notesList.innerHTML = '';
-            if (savedNotes.length === 0) { notesList.appendChild(emptyNotes); emptyNotes.classList.remove('hidden'); return; }
-            savedNotes.forEach(note => {
-                const card = document.createElement('div');
-                card.className = 'bg-slate-800/50 border border-slate-700/50 rounded-2xl p-3.5 animate-fade-in';
-                card.innerHTML = `<p class="text-slate-100 text-sm leading-relaxed whitespace-pre-wrap mb-3">${escapeHtml(note.text)}</p><div class="flex items-center justify-between pt-2.5 border-t border-slate-700/40"><span class="text-[11px] text-slate-400">${formatDateKurdish(note.createdAt)}</span><div class="flex gap-1.5"><button class="note-copy-btn p-2 rounded-lg bg-slate-700/60 text-emerald-400"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button><button class="note-delete-btn p-2 rounded-lg bg-slate-700/40 text-slate-400 hover:text-red-400"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div>`;
-                card.querySelector('.note-copy-btn').addEventListener('click', () => copyToClipboard(note.text));
-                card.querySelector('.note-delete-btn').addEventListener('click', () => {
-                    savedNotes = savedNotes.filter(n => n.id !== note.id);
-                    localStorage.setItem('dangnws_notes', JSON.stringify(savedNotes));
-                    renderNotes();
-                });
-                notesList.appendChild(card);
-            });
-            lucide.createIcons();
-        }
-
-        openSettingsBtn.addEventListener('click', () => { renderCodes(); settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex'); });
-        closeSettingsBtn.addEventListener('click', () => { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); });
-        settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); } });
-
-        apiKeyForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const key = apiKeyInput.value.trim();
-            if (key) localStorage.setItem('dangnws_gemini_api_key', key);
-            else localStorage.removeItem('dangnws_gemini_api_key');
-            showToast('کلیلی API پاشەکەوت کرا');
-        });
-
-        addCodeForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const code = newCodeInput.value.trim();
-            if (!code || validCodes.includes(code)) return;
-            validCodes.push(code);
-            localStorage.setItem('dangnws_codes', JSON.stringify(validCodes));
-            newCodeInput.value = ''; renderCodes(); showToast('کۆد زیادکرا');
-        });
-
-        function renderCodes() {
-            codesList.innerHTML = '';
-            validCodes.forEach(code => {
-                const row = document.createElement('div');
-                row.className = 'flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5';
-                row.innerHTML = `<span class="font-mono text-sm text-emerald-400 font-bold">${escapeHtml(code)}</span>${validCodes.length > 1 ? '<button class="remove-code-btn text-slate-400 hover:text-red-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' : '<span class="text-[10px] text-slate-500">سەرەکی</span>'}`;
-                row.querySelector('.remove-code-btn')?.addEventListener('click', () => {
-                    validCodes = validCodes.filter(c => c !== code);
-                    localStorage.setItem('dangnws_codes', JSON.stringify(validCodes));
-                    renderCodes();
-                });
-                codesList.appendChild(row);
-            });
-            lucide.createIcons();
-        }
-
-        renderCodes();
-        renderNotes();
-    </script>
-</body>
-</html>
+            showToast('تۆمارەکە پ
