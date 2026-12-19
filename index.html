@@ -1,5 +1,115 @@
-```html
-<!-- ... existing code ... -->
+
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>دەنگنووس | گۆڕینی دەنگ بۆ نووسینی کوردی سۆرانی</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body { font-family: 'Vazirmatn', sans-serif; background-color: #020617; color: #f8fafc; -webkit-tap-highlight-color: transparent; }
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 10px; }
+        @keyframes wave { 0%, 100% { height: 6px; } 50% { height: 28px; } }
+        .wave-bar { width: 4px; border-radius: 9999px; background: linear-gradient(to top, #10b981, #2dd4bf); animation: wave 1s ease-in-out infinite; }
+        .wave-bar:nth-child(1) { animation-delay: 0.0s; } .wave-bar:nth-child(2) { animation-delay: 0.15s; } .wave-bar:nth-child(3) { animation-delay: 0.3s; } .wave-bar:nth-child(4) { animation-delay: 0.45s; } .wave-bar:nth-child(5) { animation-delay: 0.2s; } .wave-bar:nth-child(6) { animation-delay: 0.35s; } .wave-bar:nth-child(7) { animation-delay: 0.1s; }
+        @keyframes pulse-ring { 0% { transform: scale(0.95); opacity: 0.8; } 100% { transform: scale(1.45); opacity: 0; } }
+        .recording-ring { position: absolute; inset: 0; border-radius: 9999px; background-color: rgba(239, 68, 68, 0.5); animation: pulse-ring 1.5s cubic-bezier(0.215, 0.61, 0.355, 1) infinite; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        .animate-fade-in { animation: fadeIn 0.3s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen flex justify-center bg-slate-950 text-slate-100 selection:bg-emerald-500/30">
+
+    <div id="app" class="w-full max-w-md min-h-screen bg-slate-900 flex flex-col relative shadow-2xl border-x border-slate-800/70 overflow-hidden">
+
+        <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[100] hidden items-center gap-2 bg-slate-800/95 backdrop-blur-md text-emerald-400 border border-emerald-500/30 px-4 py-2.5 rounded-2xl shadow-xl text-sm font-medium transition-all max-w-[92vw]">
+            <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0"></i>
+            <span id="toast-msg" class="break-words">کۆپی کرا</span>
+        </div>
+
+        <!-- LOCK SCREEN -->
+        <div id="lock-screen" class="fixed inset-0 z-50 flex justify-center bg-slate-950">
+            <div class="w-full max-w-md h-full bg-gradient-to-b from-slate-900 via-slate-900 to-slate-950 flex flex-col items-center justify-center p-6 border-x border-slate-800/70">
+                <div class="w-20 h-20 rounded-3xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 mb-6">
+                    <i data-lucide="mic" class="w-10 h-10 text-white"></i>
+                </div>
+                <h1 class="text-2xl font-bold text-white mb-1">دەنگنووس</h1>
+                <p class="text-slate-400 text-sm mb-8 text-center">گۆڕینی دەنگ بۆ نووسینی کوردی سۆرانی بە پارێزراوی</p>
+
+                <div class="w-full bg-slate-800/60 border border-slate-700/60 rounded-3xl p-6 backdrop-blur-sm shadow-xl">
+                    <div class="flex items-center gap-2 text-emerald-400 text-sm font-medium mb-3">
+                        <i data-lucide="shield-lock" class="w-4 h-4"></i>
+                        <span>کۆدی چوونەژوورەوە بنووسە</span>
+                    </div>
+                    <form id="unlock-form" class="space-y-4">
+                        <input type="password" id="passcode-input" inputmode="numeric" placeholder="••••" autocomplete="off" class="w-full bg-slate-950/80 border border-slate-700 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 rounded-2xl px-4 py-3.5 text-center text-2xl tracking-[0.4em] text-white outline-none transition" />
+                        <p id="lock-error" class="text-red-400 text-xs text-center hidden">کۆدەکە هەڵەیە، تکایە دووبارە هەوڵبدەرەوە.</p>
+                        <button type="submit" class="w-full bg-gradient-to-l from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 active:scale-[0.98] text-slate-950 font-bold py-3.5 rounded-2xl transition shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                            <span>چوونەژوورەوە</span>
+                            <i data-lucide="arrow-left" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                    <div class="mt-5 pt-4 border-t border-slate-700/50 text-center">
+                        <p class="text-xs text-slate-400">(کۆدی سەرەتایی بۆ تاقیکردنەوە: <span class="text-emerald-400 font-bold tracking-wider">1234</span>)</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HEADER -->
+        <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-lg border-b border-slate-800 px-4 py-3.5 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-md shadow-emerald-500/20">
+                    <i data-lucide="audio-waveform" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-base font-bold text-white leading-tight">دەنگنووس</h1>
+                    <p class="text-[11px] text-emerald-400 flex items-center gap-1">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+                        کوردی سۆرانی
+                    </p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <button id="open-settings-btn" title="ڕێکخستنەکان" class="p-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white transition active:scale-95">
+                    <i data-lucide="settings" class="w-5 h-5"></i>
+                </button>
+                <button id="lock-app-btn" title="قفڵکردنەوە" class="p-2.5 rounded-xl bg-slate-800 hover:bg-red-500/20 text-slate-300 hover:text-red-400 transition active:scale-95">
+                    <i data-lucide="log-out" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- MAIN -->
+        <main class="flex-1 overflow-y-auto px-4 pt-4 pb-36 space-y-5">
+            <section class="bg-slate-800/60 border border-slate-700/60 rounded-3xl p-4 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2 text-sm font-semibold text-slate-200">
+                        <i data-lucide="file-text" class="w-4 h-4 text-emerald-400"></i>
+                        <span>نووسینەوەی نوێ</span>
+                    </div>
+                    <span id="status-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-700/70 text-slate-300">ئامادەیە</span>
+                </div>
+
+                <div class="relative">
+                    <textarea id="transcription-output" rows="5" placeholder="دوگمەی مایکەکە لە خوارەوە دابگرە و بە کوردی سۆرانی قسە بکە... نووسینەکە ڕاستەوخۆ لێرە دەردەکەوێت." class="w-full bg-slate-950/70 border border-slate-700/80 focus:border-emerald-500 rounded-2xl p-3.5 text-slate-100 placeholder-slate-500 text-base leading-relaxed outline-none resize-none transition"></textarea>
+                    <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-sm rounded-2xl flex flex-col items-center justify-center gap-3">
+                        <div class="w-9 h-9 border-4 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin"></div>
+                        <p class="text-emerald-400 text-sm font-medium animate-pulse">خەریکی نووسینەوەیە...</p>
+                    </div>
+                </div>
+
+                <div id="mic-permission-alert" class="hidden mt-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-start gap-2.5 text-amber-200 text-xs leading-relaxed animate-fade-in">
+                    <i data-lucide="info" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
+                    <p>ڕێگەپێدانی مایکرۆفۆن داخراوە لەم پەنجەرەیەدا. تکایە دوگمەی «بارکردنی دەنگ» بەکاربهێنە یان بەرنامەکە لە وێبگەڕی مۆبایل (Chrome/Safari) بکەرەوە.</p>
+                </div>
+
                 <div class="grid grid-cols-4 gap-2 mt-3">
                     <button id="copy-btn" class="flex items-center justify-center gap-1.5 bg-slate-700/70 hover:bg-slate-700 active:scale-95 text-slate-100 py-2.5 rounded-xl text-[11px] font-medium transition">
                         <i data-lucide="copy" class="w-4 h-4 text-emerald-400"></i>
@@ -18,17 +128,138 @@
                         <span>سڕینەوە</span>
                     </button>
                 </div>
-<!-- ... existing code ... -->
+            </section>
+
+            <section>
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                        <i data-lucide="history" class="w-4 h-4 text-teal-400"></i>
+                        <span>تۆمارەکانم</span>
+                    </h2>
+                    <span id="notes-count" class="text-xs text-slate-400 bg-slate-800 px-2.5 py-0.5 rounded-full">0 تۆمار</span>
+                </div>
+                <div id="notes-list" class="space-y-3">
+                    <div id="empty-notes" class="text-center py-8 bg-slate-800/30 border border-dashed border-slate-700/70 rounded-3xl">
+                        <i data-lucide="folder-open" class="w-8 h-8 text-slate-600 mx-auto mb-2"></i>
+                        <p class="text-xs text-slate-400">هێشتا هیچ تۆمارێک پاشەکەوت نەکراوە</p>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- BOTTOM DOCK -->
+        <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md z-30 bg-gradient-to-t from-slate-950 via-slate-900/95 to-transparent pt-6 pb-5 px-4 flex flex-col items-center">
+            <div id="recording-indicator" class="hidden items-center gap-4 mb-3 bg-slate-800/90 border border-red-500/30 px-4 py-2 rounded-full shadow-lg">
+                <div class="flex items-center gap-1 h-7">
+                    <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+                </div>
+                <span id="record-timer" class="text-red-400 font-mono text-sm font-bold tracking-wider">00:00</span>
+            </div>
+
+            <div class="flex items-center justify-center gap-5 w-full">
+                <input type="file" id="audio-upload-input" accept="audio/*,.mp3,.wav,.m4a,.ogg,.webm" class="hidden" />
+                <div class="flex flex-col items-center">
+                    <button id="upload-audio-btn" type="button" class="w-16 h-16 rounded-full bg-slate-800 hover:bg-slate-700 border-2 border-emerald-500/40 active:scale-95 text-emerald-400 shadow-lg flex items-center justify-center transition-all duration-200" title="بارکردنی دەنگ">
+                        <i data-lucide="upload" class="w-6 h-6"></i>
+                    </button>
+                    <span class="text-[11px] text-emerald-400 mt-1.5 font-medium">بارکردنی دەنگ</span>
+                </div>
+
+                <div class="flex flex-col items-center">
+                    <div class="relative flex items-center justify-center">
+                        <div id="pulse-ring" class="hidden recording-ring"></div>
+                        <button id="record-btn" type="button" class="relative z-10 w-20 h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 active:scale-95 text-white shadow-xl shadow-emerald-500/30 flex items-center justify-center transition-all duration-200 border-4 border-slate-900">
+                            <i id="record-icon" data-lucide="mic" class="w-9 h-9"></i>
+                        </button>
+                    </div>
+                    <p id="record-hint" class="text-[11px] text-slate-400 mt-1.5 font-medium">تۆمارکردنی دەنگ</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- SETTINGS MODAL -->
+        <div id="settings-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-slate-950/80 backdrop-blur-sm p-0 sm:p-4">
+            <div class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl max-h-[85vh] overflow-y-auto animate-fade-in">
+                <div class="flex items-center justify-between pb-3 mb-4 border-b border-slate-800">
+                    <h3 class="text-base font-bold text-white flex items-center gap-2">
+                        <i data-lucide="settings" class="w-5 h-5 text-emerald-400"></i>
+                        <span>ڕێکخستنەکان و ئاسایش</span>
+                    </h3>
+                    <button id="close-settings-btn" type="button" class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300">
+                        <i data-lucide="x" class="w-5 h-5"></i>
+                    </button>
+                </div>
+
+                <div class="bg-emerald-500/10 border border-emerald-500/20 rounded-2xl p-3.5 mb-5 text-xs text-emerald-200/90 leading-relaxed flex gap-2.5">
+                    <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+                    <p>بەرنامەکە بە سێرڤەری پارێزراوی Cloudflare بەستراوەتەوە و هەموو تۆمارەکانت لەسەر مۆبایلەکەت هەڵدەگیرێن.</p>
+                </div>
+
+                <div class="mb-5">
+                    <h4 class="text-sm font-bold text-slate-200 mb-2">زیادکردنی کۆدی چوونەژوورەوەی نوێ</h4>
+                    <form id="add-code-form" class="flex gap-2">
+                        <input type="text" id="new-code-input" inputmode="numeric" placeholder="بۆ نموونە: 5678" autocomplete="off" class="flex-1 bg-slate-950/80 border border-slate-700 focus:border-emerald-500 rounded-xl px-3.5 py-2.5 text-sm text-white outline-none transition" />
+                        <button type="submit" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs transition active:scale-95">زیادکردن</button>
+                    </form>
+                </div>
+
+                <div>
+                    <h4 class="text-sm font-bold text-slate-200 mb-2">کۆدە چالاکەکان</h4>
+                    <div id="codes-list" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        lucide.createIcons();
+
+        let isUnlocked = false;
+        let validCodes = JSON.parse(localStorage.getItem('dangnws_codes') || '["1234"]');
+        let savedNotes = JSON.parse(localStorage.getItem('dangnws_notes') || '[]');
+
+        let mediaRecorder = null, audioChunks = [], isRecording = false, timerInterval = null, secondsElapsed = 0;
+        let speechRecognition = null, liveFinalTranscript = '', isLiveTranscribing = false;
+
+        const lockScreen = document.getElementById('lock-screen');
+        const unlockForm = document.getElementById('unlock-form');
+        const passcodeInput = document.getElementById('passcode-input');
+        const lockError = document.getElementById('lock-error');
+        const lockAppBtn = document.getElementById('lock-app-btn');
+        const recordBtn = document.getElementById('record-btn');
+        const recordIcon = document.getElementById('record-icon');
+        const recordHint = document.getElementById('record-hint');
+        const pulseRing = document.getElementById('pulse-ring');
+        const recordingIndicator = document.getElementById('recording-indicator');
+        const recordTimer = document.getElementById('record-timer');
+        const uploadAudioBtn = document.getElementById('upload-audio-btn');
+        const audioUploadInput = document.getElementById('audio-upload-input');
+        const micPermissionAlert = document.getElementById('mic-permission-alert');
+        const transcriptionOutput = document.getElementById('transcription-output');
         const loadingOverlay = document.getElementById('loading-overlay');
         const statusBadge = document.getElementById('status-badge');
         const copyBtn = document.getElementById('copy-btn');
         const shareBtn = document.getElementById('share-btn');
         const saveBtn = document.getElementById('save-btn');
         const clearBtn = document.getElementById('clear-btn');
-<!-- ... existing code ... -->
-        let mediaRecorder = null, audioChunks = [], isRecording = false, timerInterval = null, secondsElapsed = 0;
-        let speechRecognition = null, liveFinalTranscript = '', isLiveTranscribing = false;
-<!-- ... existing code ... -->
+        const notesList = document.getElementById('notes-list');
+        const notesCount = document.getElementById('notes-count');
+        const emptyNotes = document.getElementById('empty-notes');
+        const settingsModal = document.getElementById('settings-modal');
+        const openSettingsBtn = document.getElementById('open-settings-btn');
+        const closeSettingsBtn = document.getElementById('close-settings-btn');
+        const addCodeForm = document.getElementById('add-code-form');
+        const newCodeInput = document.getElementById('new-code-input');
+        const codesList = document.getElementById('codes-list');
+        const toast = document.getElementById('toast');
+        const toastMsg = document.getElementById('toast-msg');
+
+        function showToast(message) {
+            toastMsg.textContent = message;
+            toast.classList.remove('hidden'); toast.classList.add('flex');
+            setTimeout(() => { toast.classList.add('hidden'); toast.classList.remove('flex'); }, 3500);
+        }
+
         function copyToClipboard(text) {
             if (!text || !text.trim()) { showToast('هیچ نووسینێک نییە'); return; }
             navigator.clipboard?.writeText(text).catch(() => {});
@@ -48,13 +279,29 @@
                 }
             }
 
-            // بەدیل بۆ تێلێگرام ئەگەر وێبگەڕ پشتگیری Web Share نەکات
             const telegramUrl = `https://t.me/share/url?url=&text=${encodeURIComponent(cleanText)}`;
             window.open(telegramUrl, '_blank', 'noopener,noreferrer');
             copyToClipboard(cleanText);
             showToast('نووسینەکە کۆپی کرا بۆ مەسنجەر و تێلێگرام');
         }
-<!-- ... existing code ... -->
+
+        function formatTime(sec) { return `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`; }
+        function formatDateKurdish(timestamp) { return new Date(timestamp).toLocaleString('ku-IQ', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+        function escapeHtml(text) { const div = document.createElement('div'); div.textContent = text; return div.innerHTML; }
+
+        unlockForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            if (validCodes.includes(passcodeInput.value.trim())) {
+                isUnlocked = true; lockError.classList.add('hidden'); passcodeInput.value = ''; lockScreen.classList.add('hidden'); showToast('بەخێربێیت!');
+            } else { lockError.classList.remove('hidden'); }
+        });
+
+        lockAppBtn.addEventListener('click', () => { if (isRecording) stopRecording(); isUnlocked = false; lockScreen.classList.remove('hidden'); passcodeInput.value = ''; });
+
+        recordBtn.addEventListener('click', () => isRecording ? stopRecording() : startRecording());
+        uploadAudioBtn.addEventListener('click', () => { micPermissionAlert.classList.add('hidden'); audioUploadInput.value = ''; audioUploadInput.click(); });
+        audioUploadInput.addEventListener('change', async (e) => { const f = e.target.files?.[0]; if (f) await transcribeAudioWithGemini(f); });
+
         async function startRecording() {
             micPermissionAlert.classList.add('hidden');
             if (!navigator.mediaDevices?.getUserMedia) { micPermissionAlert.classList.remove('hidden'); return; }
@@ -139,7 +386,25 @@
             recordHint.textContent = 'تۆمارکردنی دەنگ';
             pulseRing.classList.add('hidden'); recordingIndicator.classList.add('hidden'); recordingIndicator.classList.remove('flex');
         }
-<!-- ... existing code ... -->
+
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const r = new FileReader();
+                r.onloadend = () => resolve(r.result.split(',')[1]);
+                r.onerror = reject;
+                r.readAsDataURL(blob);
+            });
+        }
+
+        async function transcribeAudioWithGemini(audioBlob) {
+            loadingOverlay.classList.remove('hidden');
+            statusBadge.textContent = 'خەریکی نووسینەوەیە...';
+            statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-amber-500/20 text-amber-300';
+
+            try {
+                const base64Audio = await blobToBase64(audioBlob);
+                const mimeType = (audioBlob.type || 'audio/webm').split(';')[0];
+
                 const payload = {
                     systemInstruction: {
                         parts: [{
@@ -161,9 +426,23 @@
                         ]
                     }]
                 };
-<!-- ... existing code ... -->
+
+                const url = 'https://autumn-rain-437a.zadybooks.workers.dev';
+                const res = await fetch(url, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                if (!res.ok) {
+                    const errBody = await res.json().catch(() => ({}));
+                    throw new Error(errBody?.error?.message || `HTTP ${res.status}`);
+                }
+
+                const result = await res.json();
+                const text = result?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+
                 if (text) {
-                    const baseText = (isLiveTranscribing || audioBlob instanceof Blob) ? liveFinalTranscript : transcriptionOutput.value.trim();
                     if (audioBlob instanceof File) {
                         transcriptionOutput.value = transcriptionOutput.value.trim() ? transcriptionOutput.value + '\n' + text : text;
                     } else {
@@ -176,13 +455,80 @@
                 } else {
                     showToast('هیچ قسەیەک نەبیسترا');
                 }
-<!-- ... existing code ... -->
+            } catch (err) {
+                console.error(err);
+                statusBadge.textContent = 'هەڵە ڕوویدا';
+                statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-red-500/20 text-red-400';
+                showToast(String(err?.message || 'هەڵە لە پەیوەندیدا'));
+            } finally {
+                loadingOverlay.classList.add('hidden');
+            }
+        }
+
         copyBtn.addEventListener('click', () => copyToClipboard(transcriptionOutput.value));
         shareBtn.addEventListener('click', () => shareText(transcriptionOutput.value));
         clearBtn.addEventListener('click', () => { transcriptionOutput.value = ''; liveFinalTranscript = ''; statusBadge.textContent = 'ئامادەیە'; statusBadge.className = 'text-[11px] px-2.5 py-1 rounded-full bg-slate-700/70 text-slate-300'; });
-<!-- ... existing code ... -->
+
+        saveBtn.addEventListener('click', () => {
+            const text = transcriptionOutput.value.trim();
+            if (!text) { showToast('هیچ نووسینێک نییە'); return; }
+            savedNotes.unshift({ id: String(Date.now()), text, createdAt: Date.now() });
+            localStorage.setItem('dangnws_notes', JSON.stringify(savedNotes));
+            renderNotes();
+            showToast('تۆمارەکە پاشەکەوت کرا');
+        });
+
+        function renderNotes() {
+            notesCount.textContent = `${savedNotes.length} تۆمار`;
+            notesList.innerHTML = '';
+            if (savedNotes.length === 0) { notesList.appendChild(emptyNotes); emptyNotes.classList.remove('hidden'); return; }
+            savedNotes.forEach(note => {
+                const card = document.createElement('div');
+                card.className = 'bg-slate-800/50 border border-slate-700/50 rounded-2xl p-3.5 animate-fade-in';
                 card.innerHTML = `<p class="text-slate-100 text-sm leading-relaxed whitespace-pre-wrap mb-3">${escapeHtml(note.text)}</p><div class="flex items-center justify-between pt-2.5 border-t border-slate-700/40"><span class="text-[11px] text-slate-400">${formatDateKurdish(note.createdAt)}</span><div class="flex gap-1.5"><button class="note-share-btn p-2 rounded-lg bg-sky-500/20 text-sky-300" title="شەیرکردن"><i data-lucide="share-2" class="w-3.5 h-3.5"></i></button><button class="note-copy-btn p-2 rounded-lg bg-slate-700/60 text-emerald-400" title="کۆپیکردن"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button><button class="note-delete-btn p-2 rounded-lg bg-slate-700/40 text-slate-400 hover:text-red-400" title="سڕینەوە"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></div></div>`;
                 card.querySelector('.note-share-btn').addEventListener('click', () => shareText(note.text));
                 card.querySelector('.note-copy-btn').addEventListener('click', () => copyToClipboard(note.text));
-<!-- ... existing code ... -->
-```
+                card.querySelector('.note-delete-btn').addEventListener('click', () => {
+                    savedNotes = savedNotes.filter(n => n.id !== note.id);
+                    localStorage.setItem('dangnws_notes', JSON.stringify(savedNotes));
+                    renderNotes();
+                });
+                notesList.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        openSettingsBtn.addEventListener('click', () => { renderCodes(); settingsModal.classList.remove('hidden'); settingsModal.classList.add('flex'); });
+        closeSettingsBtn.addEventListener('click', () => { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); });
+        settingsModal.addEventListener('click', (e) => { if (e.target === settingsModal) { settingsModal.classList.add('hidden'); settingsModal.classList.remove('flex'); } });
+
+        addCodeForm.addEventListener('submit', (e) => {
+            e.preventDefault();
+            const code = newCodeInput.value.trim();
+            if (!code || validCodes.includes(code)) return;
+            validCodes.push(code);
+            localStorage.setItem('dangnws_codes', JSON.stringify(validCodes));
+            newCodeInput.value = ''; renderCodes(); showToast('کۆد زیادکرا');
+        });
+
+        function renderCodes() {
+            codesList.innerHTML = '';
+            validCodes.forEach(code => {
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2.5';
+                row.innerHTML = `<span class="font-mono text-sm text-emerald-400 font-bold">${escapeHtml(code)}</span>${validCodes.length > 1 ? '<button class="remove-code-btn text-slate-400 hover:text-red-400"><i data-lucide="trash-2" class="w-4 h-4"></i></button>' : '<span class="text-[10px] text-slate-500">سەرەکی</span>'}`;
+                row.querySelector('.remove-code-btn')?.addEventListener('click', () => {
+                    validCodes = validCodes.filter(c => c !== code);
+                    localStorage.setItem('dangnws_codes', JSON.stringify(validCodes));
+                    renderCodes();
+                });
+                codesList.appendChild(row);
+            });
+            lucide.createIcons();
+        }
+
+        renderCodes();
+        renderNotes();
+    </script>
+</body>
+</html>
